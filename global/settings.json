@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "Bash(ls:*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "agent",
+            "prompt": "Check for branch notes for the current project.\n\n1. Read the file at ~/claude-sync/.local-config.json. If it doesn't exist, say nothing and stop.\n2. Run `git remote get-url origin 2>/dev/null` in the current directory. If this fails (not a git repo), say nothing and stop.\n3. Match the remote URL against the `remote` field of each project in .local-config.json. If no match, say nothing and stop.\n4. Run `git branch --show-current` to get the branch name. Replace `/` with `-` in the branch name.\n5. Based on the project's `notes_source` (default is `sync`):\n   - sync: Read ~/claude-sync/projects/<project-name>/branches/<branch-name>/notes.md\n   - notion: Run `curl -s -H \"Authorization: Bearer $NOTION_API_KEY\" -H \"Notion-Version: 2022-06-28\" \"https://api.notion.com/v1/blocks/<notion_page_id>/children\"` and summarize the content.\n   - obsidian: Read the file at <obsidian_vault>/<obsidian_note>\n6. If notes exist, provide a concise summary of where things stand. If the file doesn't exist or is empty, say nothing."
+          }
+        ]
+      },
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$HOME/claude-sync/scripts/claude-sync pull"
+          },
+          {
+            "type": "agent",
+            "prompt": "Check if the file at ~/claude-sync/.last-sync-result exists. If it does, read it and report to the user: if sync succeeded, summarize what changed (new/updated memories, commands, settings, project memories). If sync failed, tell the user what went wrong (network issue, git conflict, etc.) so they can fix it — but don't block the session. Then delete the file. If the file doesn't exist, say nothing about sync."
+          }
+        ]
+      }
+    ]
+  }
+}
